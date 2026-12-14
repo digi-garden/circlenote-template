@@ -16,6 +16,10 @@ const previewHeaders =
 // 設計：docs/conventions.md 4章
 export default defineConfig({
   base: `/${slug}/`,
+  // アプリからも slug を使えるようにする（フッターで自分を「他のツール」から除くため。src/env.d.ts）
+  define: {
+    __TOOL_SLUG__: JSON.stringify(slug),
+  },
   plugins: [react(), tailwindcss()],
   build: {
     // dist/<slug>/ に出力し、プレビュー URL でも本番でも同じパスにする
