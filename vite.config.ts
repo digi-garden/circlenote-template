@@ -1,15 +1,25 @@
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+import { parseHeaders } from './scripts/lib/headers.mjs';
+import { readToolSlug } from './scripts/lib/tool.mjs';
+
+// slug は package.json の name から読む（circle-note.com/<slug>/ で配信する）
+const slug = readToolSlug();
+
+// vite preview にも本番と同じヘッダー（CSP など）を付ける。値は deploy/_headers だけに持つ
+const previewHeaders =
+  parseHeaders(readFileSync('deploy/_headers', 'utf8')).find((rule) => rule.path === `/${slug}/*`)
+    ?.headers ?? {};
 
 // 設計：docs/conventions.md 4章
 export default defineConfig({
-  // サブパス /example-tool/ で配信する（circle-note.com/example-tool/）
-  base: '/example-tool/',
+  base: `/${slug}/`,
   plugins: [react(), tailwindcss()],
   build: {
-    // dist/example-tool/ に出力し、プレビュー URL でも本番でも同じパスにする
-    outDir: 'dist/example-tool',
+    // dist/<slug>/ に出力し、プレビュー URL でも本番でも同じパスにする
+    outDir: `dist/${slug}`,
     emptyOutDir: true,
     // 小さな画像・フォントを data: URI に埋め込ませない（CSP の img-src 'self' と整合）
     assetsInlineLimit: 0,
@@ -18,6 +28,9 @@ export default defineConfig({
     // 対応ブラウザは最新版のみ
     target: 'es2022',
     modulePreload: { polyfill: false },
+  },
+  preview: {
+    headers: previewHeaders,
   },
   test: {
     environment: 'jsdom',
