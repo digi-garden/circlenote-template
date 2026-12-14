@@ -1,0 +1,9 @@
+dist/
+node_modules/
+coverage/
+package-lock.json
+# release-please が作る。手で整形すると次のリリース用 PR で差分が出る
+CHANGELOG.md
+LICENSE
+playwright-report/
+test-results/

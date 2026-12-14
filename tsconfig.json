@@ -1,0 +1,4 @@
+{
+  "//": "エディタ用。型チェックは npm run typecheck で tsconfig.app / node を個別に実行する。",
+  "extends": "./tsconfig.app.json"
+}
