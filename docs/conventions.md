@@ -31,7 +31,11 @@ CircleNote のツールは、入力した内容をブラウザの外に送らず
 
 ## 4. ビルドと配信
 
-- `circle-note.com/<ツールの slug>/` のサブパスで配信します。`vite.config.ts` の `base` と `outDir` を slug に合わせます。
+- `circle-note.com/<slug>/` のサブパスで配信します。slug は `package.json` の `name` だけに持ち、`vite.config.ts`・`playwright.config.ts`・`scripts/` はそこから読みます（`scripts/lib/tool.mjs`）。
+- `deploy/_headers`（CSP などのレスポンスヘッダー）と `deploy/_redirects` は、ビルドのあとに `dist/` 直下へコピーします。この2つだけは slug を直接書くので、slug を変えるときは書き換えます（PR-4 で追加する init-tool がまとめて行います）。
+- `vite preview` にも `deploy/_headers` と同じヘッダーを付け、手元や E2E でも本番と同じ CSP で動かします。
+- 第三者のライセンスの原文は `dist/<slug>/third-party-licenses/` にコピーします（`scripts/copy-licenses.mjs`）。実行時の依存に加え、生成した CSS に含まれる tailwindcss・lightningcss も含めます。
+- `npm run check:dist` で、ビルド成果物を検査します（`scripts/check-dist.mjs`）。CSP に `connect-src 'none'` があるか、許可していない外部 URL・インラインのスクリプトやスタイル・data: URI がないか、ライセンスの一覧があるかを見ます。許可する URL を足すときは、実行時に通信しない理由を PR に書きます。
 - 本番は Cloudflare Pages で、main へのマージで自動的に配信されます。
 - Node のバージョンは `.nvmrc`（24）に合わせます。
 
@@ -42,5 +46,7 @@ CircleNote のツールは、入力した内容をブラウザの外に送らず
 
 ## 6. CI
 
-- `.github/workflows/ci.yml` のジョブ `ci`（型チェック・Lint・整形・単体テスト・ビルド）と `secrets`（gitleaks で全履歴の秘密情報を検査）を、公開リポジトリではルールセットで必須にします。
+- `.github/workflows/ci.yml` のジョブ `ci`（型チェック・Lint・整形・単体テスト・ビルド・成果物の検査）と `secrets`（gitleaks で全履歴の秘密情報を検査）を、公開リポジトリではルールセットで必須にします。
 - ジョブ名を変えるときは、ルールセットの必須チェックも直します。
+- `.github/workflows/e2e.yml` のジョブ `e2e` は、本番と同じビルドを `vite preview`（CSP 付き）で配信し、WebKit・Chromium・Firefox で確かめます。必須にはしません（ブラウザの更新などで、ツールと関係なく失敗することがあるため）。
+- E2E は、デプロイ済みの URL に対しても流せます（`BASE_URL=https://<slug>.pages.dev/<slug>/ npx playwright test`）。

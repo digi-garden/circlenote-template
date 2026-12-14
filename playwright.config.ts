@@ -1,0 +1,55 @@
+// ブラウザでの動作確認（E2E）。設計：docs/conventions.md 6章
+// - 既定：本番と同じビルドを vite preview（deploy/_headers の CSP 付き）で配信して確かめる
+// - BASE_URL を指定すると、デプロイ済みの URL（Pages の本番ホストや公開 URL）に対して同じテストを流す
+//   例：BASE_URL=https://<slug>.pages.dev/<slug>/ npx playwright test
+// - CI では WebKit（Safari 系）・Chromium・Firefox で動かす。手元で Chrome を使うときは CHROME_PATH を指定する
+import { defineConfig, devices } from '@playwright/test';
+import { readToolSlug } from './scripts/lib/tool.mjs';
+
+const PORT = 4173;
+const SLUG = readToolSlug();
+const BASE_URL = process.env.BASE_URL ?? `http://localhost:${PORT}/${SLUG}/`;
+
+export default defineConfig({
+  testDir: 'e2e',
+  timeout: 60_000,
+  fullyParallel: false,
+  forbidOnly: !!process.env.CI,
+  // デプロイ済みの URL に対して流すときだけ1回やり直す。PR の E2E はやり直さない（揺れも含めて直す対象にする）
+  retries: process.env.BASE_URL ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  use: {
+    baseURL: BASE_URL,
+    viewport: { width: 1280, height: 800 },
+  },
+  projects: [
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 800 },
+        ...(process.env.CHROME_PATH
+          ? { launchOptions: { executablePath: process.env.CHROME_PATH } }
+          : {}),
+      },
+    },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+  ],
+  // デプロイ済みの URL を相手にするときは、手元のサーバーを立てない
+  webServer: process.env.BASE_URL
+    ? undefined
+    : {
+        // ビルドは事前に行う（npm run build）。ここでは配信だけ
+        command: `npx vite preview --port ${PORT} --strictPort`,
+        url: `http://localhost:${PORT}/${SLUG}/`,
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+      },
+});
