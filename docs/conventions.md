@@ -1,0 +1,46 @@
+# 雛形の決まり
+
+CircleNote のツールに共通する決まりです。新しいツールでは、ツール固有の基本設計（要件・画面・セキュリティ）を別に書き、この文書は共通部分として残します。
+
+## 1. 構成
+
+| 場所               | 役割                                                        |
+| ------------------ | ----------------------------------------------------------- |
+| `src/components/`  | 画面の部品（React）                                         |
+| `src/hooks/`       | 画面の状態と処理をつなぐ（必要になったら作る）              |
+| `src/lib/core/`    | DOM に依存しない純粋な処理。単体テストを書きやすくする      |
+| `src/lib/browser/` | ブラウザの API を使う処理（クリップボード、端末の判定など） |
+| `src/messages.ts`  | 画面の文言をまとめる                                        |
+| `scripts/`         | ビルド・検査用のスクリプト（Node で動く）                   |
+
+## 2. 入力を外に出さない
+
+CircleNote のツールは、入力した内容をブラウザの外に送らず、保存もしない前提です。
+
+- ESLint で、通信（fetch など）・保存（localStorage など）・ページ遷移（location など）・HTML の直接挿入・eval を禁止しています（`eslint.config.js`）。
+- 禁止ルールが効いていることは `scripts/eslint-rules.test.mjs` で確かめます。
+- ESLint は「うっかり書くこと」を止める柵で、送信を確実に止めるのは CSP です（`deploy/_headers`）。
+- ツールの要件で通信や保存が必要な場合は、基本設計で理由を書いたうえで、ルールを見直します。
+
+## 3. コードの書き方
+
+- レイヤーの依存：`lib/core` は React・DOM・ほかのレイヤーに依存しない。`lib/browser` は `lib/core` とブラウザ API だけ。`hooks` は `components` に依存しない。`components` は `lib/browser` を直接呼ばず、`hooks` を通す（ESLint で確かめる）。
+- export は名前付きにそろえる（default export は使わない）。
+- 画面の文言は `src/messages.ts` に書く。
+- 想定外の例外は `ErrorBoundary` で受け止め、内容は Console に出すだけで外部には送らない。
+
+## 4. ビルドと配信
+
+- `circle-note.com/<ツールの slug>/` のサブパスで配信します。`vite.config.ts` の `base` と `outDir` を slug に合わせます。
+- 本番は Cloudflare Pages で、main へのマージで自動的に配信されます。
+- Node のバージョンは `.nvmrc`（24）に合わせます。
+
+## 5. 見た目
+
+- CircleNote デザインガイドライン（`digi-garden/brand-assets`）に合わせます。色は `src/index.css` の `cn-*` を使います。
+- ダークモード固定です。Web フォントや外部の CSS は読み込みません。
+
+## 6. CI
+
+- `.github/workflows/ci.yml` のジョブ `ci`（型チェック・Lint・整形・単体テスト・ビルド）と `secrets`（gitleaks で全履歴の秘密情報を検査）を、公開リポジトリではルールセットで必須にします。
+- ジョブ名を変えるときは、ルールセットの必須チェックも直します。
