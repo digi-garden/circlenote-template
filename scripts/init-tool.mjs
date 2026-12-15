@@ -29,6 +29,7 @@ export const TARGET_FILES = [
   'deploy/_headers',
   'deploy/_redirects',
   'SECURITY.md',
+  'release-please-config.json',
 ];
 
 export const DEPENDABOT_TEMPLATE = '.github/dependabot.template.yml';
