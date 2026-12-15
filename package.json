@@ -19,7 +19,8 @@
     "test": "vitest run",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run check:dist",
     "check:dist": "node scripts/check-dist.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "init-tool": "node scripts/init-tool.mjs"
   },
   "dependencies": {
     "@digi-garden/circlenote-tools": "github:digi-garden/circlenote-tools#v1.0.1",

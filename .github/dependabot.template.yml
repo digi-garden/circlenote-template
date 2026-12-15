@@ -1,0 +1,73 @@
+# 雛形の中では Dependabot を止めるため、このファイルは dependabot.template.yml という名前にしている。
+# 新しいリポジトリで npm run init-tool を実行すると、dependabot.yml に名前が変わり、動き始める。
+#
+# 設計：docs/release-process.md 2章
+# 更新の PR も CI（成果物の検査を含む）を通ってからマージする。
+#
+# CircleNote の各ツールと同じ設定：
+# - 毎週月曜 08:30（日本時間）に確認する
+# - マイナー・パッチはまとめて1つの PR、メジャーは個別の PR
+# - コミットの頭で release-please のリリースが決まる（05 の 7.3）
+#     deps:             配信物に入る依存（react・react-dom など） -> パッチリリース
+#     chore(deps-dev):  開発用の依存                             -> リリースしない
+#     ci(deps):         GitHub Actions                           -> リリースしない
+#   tailwindcss は開発用の依存だが、生成した CSS が配信物に入る。tailwindcss を含む PR は、
+#   マージ前に PR のタイトルを deps: に直す（PR のタイトルがマージ後のコミットになる）
+# - @digi-garden/circlenote-tools（CircleNote のツール一覧）は専用のグループで1つだけ届け、
+#   cooldown の対象外にする（日曜に公開したツールを月曜に届けるため）。フッターの他のツールは
+#   この一覧から作る（src/circleNoteTools.ts、docs/conventions.md 7章）
+# - セキュリティ更新は設定画面の Dependabot security updates で随時届く（上限・cooldown の対象外）
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '08:30'
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+      exclude:
+        - '@digi-garden/circlenote-tools'
+    commit-message:
+      prefix: deps
+      prefix-development: chore(deps-dev)
+    labels:
+      - dependencies
+    ignore:
+      # typescript-eslint が対応するまで TypeScript のメジャー更新は受けない（対応したら、この ignore を外す）
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # @types/node は実行環境の Node（.nvmrc の 24 LTS）に合わせる。Node の LTS を上げるときに手で上げる
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+    groups:
+      # 依存は最初に当てはまったグループに入るため、必ず先頭に置く
+      circlenote-tools:
+        patterns: ['@digi-garden/circlenote-tools']
+      runtime-minor-patch:
+        dependency-type: production
+        update-types: [minor, patch]
+      dev-minor-patch:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '08:30'
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: ci(deps)
+    labels:
+      - dependencies
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
