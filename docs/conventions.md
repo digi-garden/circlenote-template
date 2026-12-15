@@ -50,3 +50,11 @@ CircleNote のツールは、入力した内容をブラウザの外に送らず
 - ジョブ名を変えるときは、ルールセットの必須チェックも直します。
 - `.github/workflows/e2e.yml` のジョブ `e2e` は、本番と同じビルドを `vite preview`（CSP 付き）で配信し、WebKit・Chromium・Firefox で確かめます。必須にはしません（ブラウザの更新などで、ツールと関係なく失敗することがあるため）。
 - E2E は、デプロイ済みの URL に対しても流せます（`BASE_URL=https://<slug>.pages.dev/<slug>/ npx playwright test`）。
+
+## 7. フッター
+
+- CircleNote のほかのツールと同じ3行にそろえます。1行目「他のツール」、2行目「OSSライセンス・利用規約・プライバシーポリシー」、3行目「提供元と著作権」です。ツールに「安全性とプライバシー」などの説明を足すときは、2行目の先頭に置きます。
+- 「他のツール」は、`@digi-garden/circlenote-tools` の `tools.json` から作ります（`src/circleNoteTools.ts`）。自分自身（`package.json` の `name` と同じ id）は除きます。
+- この依存は、タグで版を固定した GitHub のパッケージです。新しい版は Dependabot が専用のグループで届けます。`package.json` の依存を手で書き換えません。
+- リンク先は、`path` の形（`/英小文字・数字・ハイフン/`）を確かめてから `https://circle-note.com` につなげたものだけを使います。ESLint の「リンク先は固定の文字列だけ」の例外で、該当の行に理由を書いています。
+- 新しいツールを公開するときは、`circlenote-tools` の `tools.json` にツールを足して新しい版を出します。ほかのツールには Dependabot がその版を届けます（手順は docs/new-tool-setup.md）。
