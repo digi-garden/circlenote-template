@@ -18,7 +18,7 @@ CircleNote の新しいツールを、この雛形から作るときの手順で
 
 1. `digi-garden/circlenote-template` の「Use this template」→「Create a new repository」を選びます。
 2. Owner は `digi-garden`、Repository name は slug（`release-checklist`）にします。公開・非公開を選びます。「Include all branches」はオフのままにします。
-3. 作ったリポジトリは、雛形の履歴を引き継がず、1つのコミットから始まります。そのため、最初に `feat:` をマージしたときのリリースが v0.1.0 になります。
+3. 作ったリポジトリは、雛形の履歴を引き継がず、1つのコミットから始まります。最初に `feat:` をマージしたときのリリースが v0.1.0 になります（`release-please-config.json` の `initial-version`）。
 
 ## 2. GitHub の設定（公開・非公開の両方）
 
@@ -34,15 +34,20 @@ CircleNote の新しいツールを、この雛形から作るときの手順で
 - Workflow permissions は「Read repository contents and packages permissions」のままにします（書き込みはワークフローの中で必要な分だけ付けます）。
 - **非公開（App を使わない）場合だけ**、「Allow GitHub Actions to create and approve pull requests」をオンにします。release-please が標準のトークンでリリース用 PR を作るためです。公開（App を使う）場合は、オフのままでかまいません。
 
-**Settings → Advanced Security（Code security）**
+**Settings → Advanced Security**
 
-- Dependabot alerts、Dependabot security updates をオンにします。
-- Private vulnerability reporting をオンにします（SECURITY.md の報告先）。
-- 公開リポジトリでは、Secret Protection（secret scanning と push protection）もオンにします。
+- Dependabot alerts、Dependabot security updates をオンにします（Malware alerts・Grouped security updates はオフのまま）。
+- Private vulnerability reporting を有効にします（SECURITY.md の報告先）。有効になると、右のボタンが「Disable」に変わります。
+- 「Dependabot version updates」の「Create dependabot.yml」は押しません（5章の init-tool で作ります）。
+- 公開リポジトリでは、次も確かめます。
+  - 「Secret Protection」（secret scanning のこと）が有効であること。右のボタンが「Disable」になっていれば有効です（公開リポジトリでは最初から有効）。その下の Push protection が On であること。
+  - 「CodeQL analysis」の「Set up」→「Default」で、CodeQL を有効にします（公開リポジトリでは無料）。
 
 **Issues → Labels**
 
 - `dependencies` ラベルがなければ作ります（Dependabot の PR に付けるラベル）。
+
+雛形から作った直後の最初のコミットでも、CI と release-please が動きます。最初のコミットは `feat:` などではないので、リリース用 PR は作られません（App の変数がまだないので、標準のトークンのジョブが動きますが、問題ありません）。
 
 ## 3. リリース用の GitHub App（公開の場合だけ）
 
@@ -52,13 +57,15 @@ App は、CircleNote のツールで共通の1つを使います。権限は con
 
 1. **インストール先に追加する**：App の設定画面 →「Install App」→ digi-garden の歯車 →「Only select repositories」に新しいリポジトリを追加して保存します。
 2. **Client ID を変数に登録する**：App の設定画面の「General」にある Client ID を写し、新しいリポジトリの Settings → Secrets and variables → Actions →「Variables」に `RELEASE_APP_CLIENT_ID` として登録します（秘密情報ではありません）。
-3. **秘密鍵を作って Secret に登録する**：App の設定画面の「General」→「Private keys」→「Generate a private key」で新しい鍵を作ります。ダウンロードされた .pem ファイルの中身をすべて、新しいリポジトリの「Secrets」に `RELEASE_APP_PRIVATE_KEY` として登録します。
-4. **ダウンロードした .pem ファイルを削除する**：手元に控えを置きません。鍵が必要になったら、App の画面で新しい鍵を作ります。
+3. **秘密鍵を作って Secret に登録する**：App の設定画面の左の「Credentials」→「Key pairs」タブ →「New key」で新しい鍵を作ります（ほかのリポジトリ用の鍵は消しません）。ダウンロードされた .pem ファイルをメモ帳で開き、`-----BEGIN` から `-----END … KEY-----` までの中身をすべて、新しいリポジトリの「Secrets」に `RELEASE_APP_PRIVATE_KEY` として登録します。
+4. **ダウンロードした .pem ファイルを削除する**：ごみ箱も空にします。手元に控えを置きません。鍵が必要になったら、App の画面で新しい鍵を作ります。
+5. **鍵の指紋を記録する**：Key pairs の一覧で、新しい鍵の `SHA256:…`（指紋。秘密情報ではありません）を、新しいリポジトリの `docs/release-process.md` 5章に、作った日と一緒に書きます。鍵が増えると、日時だけではどの鍵がどのリポジトリ用か見分けにくいためです。
 
 秘密鍵の扱い：
 
 - 鍵はリポジトリごとに新しく作ります。同じ鍵を複数のリポジトリに登録しません（控えを置かない方針のため）。
-- 1つの App に登録できる鍵は、同時に25個までです。リポジトリを削除したり、App のインストール先から外したりしたときは、そのリポジトリ用の鍵も App の画面で削除します。どの鍵がどのリポジトリ用かは、鍵の作成日時と、Secret の登録日時（リポジトリの Secrets の一覧に出ます）で見分けます。
+- 1つの App に登録できる鍵は、同時に25個までです。リポジトリを削除したり、App のインストール先から外したりしたときは、そのリポジトリ用の鍵も App の画面で削除します。どの鍵がどのリポジトリ用かは、各リポジトリの `docs/release-process.md` 5章に書いた指紋で見分けます。
+- 鍵を作り直したときは、`docs/release-process.md` 5章の指紋も書き換えます。
 - App の秘密鍵は、どれも App がインストールされているすべてのリポジトリで使えます（鍵ごとに範囲を分けることはできません）。ワークフローでは、トークンの対象を実行中のリポジトリだけに絞っています。
 - 鍵が漏れたおそれがあるときは、App の画面でその鍵を削除し、新しい鍵を作って Secret を登録し直します。
 - 年に1回、鍵を作り直します（新しい鍵を登録してから、古い鍵を削除します）。
@@ -80,7 +87,9 @@ Settings → Rules → Rulesets →「New ruleset」→「New branch ruleset」�
 | Require a pull request before merging | オン。Required approvals は 0、Allowed merge methods は Squash だけ           |
 | Require status checks to pass         | オン。`ci` と `secrets` を追加（`e2e` は追加しない。docs/conventions.md 6章） |
 
-- 必須チェックの名前は、CI のジョブ名（`.github/workflows/ci.yml`）です。チェックの候補に出てこないときは、先に一度 PR を作って CI を動かします。
+- 必須チェックの名前は、CI のジョブ名（`.github/workflows/ci.yml`）です。「Add checks」で1つずつ選びます。候補に出てこないときは、先に5章の init-tool の PR を作って CI を動かします。
+- 最後に「Create」（作り直したときは「Save changes」）を押します。保存したあと、もう一度ルールセットを開いて、必須チェックに `ci` と `secrets` の**2つとも**入っていることを確かめます（1つだけになりやすいため）。
+- 進める順番は、3章（App）→ 5章の init-tool の PR を作る（CI を動かす）→ 4章（ルールセット）→ init-tool の PR をマージ、が無駄がありません。
 - ルールセットは、3章の App の設定が終わってから作ります。先に作ると、リリース用 PR が承認待ちのまま止まることがあります。
 
 ## 5. init-tool を実行して、最初の PR を出す
@@ -97,7 +106,7 @@ npm run verify
 - 書き換わるもの：package.json・package-lock.json・index.html・`src/messages.ts`・`deploy/_headers`・`deploy/_redirects`・SECURITY.md・`release-please-config.json` の仮の名前、`.github/dependabot.yml`（有効になる）、README.md。最後に init-tool 自身が消えます。
 - 説明（1〜2文）は、ページの説明文・OGP・ヘッダーの1行の説明に使います。あとから `index.html` と `src/messages.ts` で直せます。
 - ブランチを作ってコミットし、PR のタイトルは `chore: 雛形を release-checklist 用に書き換える` にします（`chore:` なのでリリースしません）。CI が通ったらマージします。
-- マージすると、Dependabot が次の月曜から動き始めます。
+- マージすると `.github/dependabot.yml` ができるので、Dependabot がすぐに一度確認し、更新があれば PR を作ります。以降は毎週月曜です。
 
 ツールの画面を作るときは、雛形のサンプル（`src/components/SampleCounter.tsx`・`src/lib/core/countCharacters.ts`・`e2e/sample.spec.ts`・`messages.sample`）を消して置き換えます。`e2e/security.spec.ts` の「操作しても外部への通信がなく…」のテストは、ツールの主な操作に書き換えます。
 
@@ -146,6 +155,9 @@ Snap-Redact と同じく、3つの PR に分けて進めます（ルーターの
 
 最初に `feat:` の PR をマージしたあと、次を確かめます。
 
-- リリース用 PR（`chore: release v0.1.0`）の作成者が App の bot になっている
+- リリース用 PR のタイトルが `chore: release v0.1.0` になっている（`v1.0.0` なら、`release-please-config.json` に `initial-version: 0.1.0` があるかを確かめる）
+- リリース用 PR の作成者が `digi-garden-release-bot[bot]` になっている（`github-actions[bot]` なら、変数 `RELEASE_APP_CLIENT_ID` が登録されていない）
 - リリース用 PR で、`ci`・`secrets`・`e2e` が承認なしで動き、必須チェックが通る
 - リリース用 PR に「OSSライセンスページの追加が必要です（最初のリリース）」のコメントが付く
+
+この手順と雛形の動きは、2026-12-15 に試しのリポジトリで確かめました（App のトークン、承認なしの CI、v0.1.0 のタグと Release、Secret がないときのエラー、変数がないときの標準のトークンと承認待ち）。
