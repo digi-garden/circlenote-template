@@ -113,8 +113,23 @@ npm run verify
 | 環境変数       | なし（Node は `.nvmrc` の 24 が使われます）                                                                   |
 
 - PR ごとにプレビュー URL ができます。確認は `https://<プレビューのホスト>/release-checklist/` で行います（本番と同じパス・同じ CSP）。
-- 公開 URL `https://circle-note.com/release-checklist/` は、ルーター Worker（`digi-garden/circle-note-router`）が、パスを変えずにツールの Pages へ振り分けます。公開の前に、ほかのツールと同じ形で振り分けを追加します。
-- 公開 URL でも CSP が届くことを、E2E で確かめます：`BASE_URL=https://circle-note.com/release-checklist/ npx playwright test`
+- main にマージするたびに Pages の本番ホストへ配信されますが、公開 URL（circle-note.com）には、次のルーターで本番を向けるまで出ません。
+- プロジェクト名がほかと重なると、本番ホストに番号が付くことがあります（例：`vram-calculator-244.pages.dev`）。以降の手順では、Pages の画面に出る実際の URL を使います。
+
+### 6.1 ルーターに振り分けを追加する（circle-note-router）
+
+公開 URL `https://circle-note.com/<slug>/` は、ルーター Worker（`digi-garden/circle-note-router`）が、ツールの Pages へ振り分けます。雛形のツールは `dist/<slug>/` に出力するので、パスを変えずに渡します（`rewrite: 'preserve'`。Snap-Redact・Mask & Unmask と同じ）。
+
+Snap-Redact と同じく、3つの PR に分けて進めます（ルーターの PR #7・#8・#10 と同じ形）。
+
+| 段階                            | 時期                         | ルーターで変えるもの                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | デプロイ                                                                                                                    |
+| ------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| ① 振り分けを追加                | 開発を始めたら               | `src/config.ts`（`Env` に `<SLUG>_ORIGIN`、`ROUTES` に `{ prefix: '/<slug>', key: '<SLUG>_ORIGIN', rewrite: 'preserve' }`）、`scripts/check-deploy.mjs`（期待する変数と、`DISABLED` を許す一覧）、`scripts/check-production-preflight.mjs`、`tests/router.test.ts`（DISABLED のとき 503、末尾のスラッシュなしは 308、似た名前のパスは振り分けない）、`wrangler.jsonc`・`wrangler.production.jsonc`・`wrangler.production-route.jsonc`（どれも `"DISABLED"`）、README・`docs/deployment.md` | なし（未公開の間は 503 を返す）                                                                                             |
+| ② ステージングを Pages に向ける | Pages で動くことを確かめたら | `wrangler.jsonc` の `<SLUG>_ORIGIN` を Pages の本番ホスト（`https://<プロジェクト>.pages.dev`）に。`check-production-preflight.mjs`・`docs/deployment.md`                                                                                                                                                                                                                                                                                                                                  | `npm run deploy:staging` のあと、`https://staging.circle-note.com/<slug>/` で 200・CSP `connect-src 'none'`・アセットを確認 |
+| ③ 本番を Pages に向ける         | 公開の日（7章）              | `wrangler.production.jsonc`・`wrangler.production-route.jsonc`・`check-production-preflight.mjs` の期待値を同じ URL に。README・`docs/deployment.md`                                                                                                                                                                                                                                                                                                                                       | ルーターの本番の手順でデプロイし、`https://circle-note.com/<slug>/` で 200・CSP を確認                                      |
+
+- デプロイ（`wrangler deploy`）は Cloudflare へのログインが必要なので、手元で行います。
+- ルーターは上流の応答ヘッダーを書き換えないので、ツールの `_headers`（CSP など）がそのまま届きます。公開 URL でも、E2E で確かめます：`BASE_URL=https://circle-note.com/release-checklist/ npx playwright test`
 
 ## 7. 公開するとき（日曜に公開、月曜に Dependabot）
 
@@ -122,9 +137,10 @@ npm run verify
 
 1. **公式サイトにライセンスのページを用意する**：リリース用 PR に付いたコメント（docs/release-process.md 4章）にあるページ `https://digi-garden.com/licenses/<slug>/vX.Y.Z/` を、`digi-garden/digi-garden-site` に追加します。最初のリリースでは、ライセンスの一覧（`licenses/index.html`）とサイトマップにもツールを足します。
 2. **リリース用 PR をマージする**：タグ `vX.Y.Z` と GitHub Release ができ、Cloudflare Pages が配信します。
-3. **ツールの一覧に足す**：`digi-garden/circlenote-tools` の `tools.json` に、新しいツール（`id` は slug、`label` はツール名、`path` は `/<slug>/`）を足して、新しい版を出します。
-4. **ほかのツールへ届く**：翌週の月曜、ほかのツールに Dependabot が circlenote-tools の更新の PR（`deps:`）を届けます。マージすると、ほかのツールのフッターに新しいツールが並びます（版だけの更新なので、ライセンスのページの追加は不要です）。
-5. **新しいツール自身のフッター**には、自分は出ません（`package.json` の name と同じ id を除いています）。
+3. **ルーターの本番を向ける**：6.1 の③を行い、公開 URL で 200・CSP を確認し、公開 URL に対して E2E を流します（最初の公開のときだけ）。
+4. **ツールの一覧に足す**：`digi-garden/circlenote-tools` の `tools.json` に、新しいツール（`id` は slug、`label` はツール名、`path` は `/<slug>/`）を足して、新しい版を出します。
+5. **ほかのツールへ届く**：翌週の月曜、ほかのツールに Dependabot が circlenote-tools の更新の PR（`deps:`）を届けます。マージすると、ほかのツールのフッターに新しいツールが並びます（版だけの更新なので、ライセンスのページの追加は不要です）。
+6. **新しいツール自身のフッター**には、自分は出ません（`package.json` の name と同じ id を除いています）。
 
 ## 8. 動作の確認（公開の場合）
 
