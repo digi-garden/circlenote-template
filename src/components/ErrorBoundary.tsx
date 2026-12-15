@@ -20,7 +20,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   override componentDidCatch(error: unknown, info: ErrorInfo) {
-    console.error('[example-tool] 想定外のエラー', error, info.componentStack);
+    console.error(`[${__TOOL_SLUG__}] 想定外のエラー`, error, info.componentStack);
   }
 
   override render() {

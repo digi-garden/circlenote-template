@@ -21,7 +21,7 @@ describe('ErrorBoundary', () => {
     );
     expect(screen.getByRole('alert').textContent).toContain(messages.crashed.title);
     expect(
-      consoleError.mock.calls.some((args) => args[0] === '[example-tool] 想定外のエラー'),
+      consoleError.mock.calls.some((args) => args[0] === `[${__TOOL_SLUG__}] 想定外のエラー`),
     ).toBe(true);
   });
 

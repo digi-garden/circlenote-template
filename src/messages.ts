@@ -4,7 +4,7 @@ export const messages = {
   /** CircleNote の共通シェル（brand-assets の templates/circlenote） */
   brand: 'CircleNote',
   appName: 'サンプルツール',
-  tagline: 'サンプルツールの1行の説明',
+  tagline: 'サンプルツールの説明（1〜2文）。',
 
   // ここから下は雛形のサンプル画面の文言。新しいツールでは置き換える
   sample: {
