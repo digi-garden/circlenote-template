@@ -32,7 +32,7 @@ CircleNote のツールに共通する、依存の更新とリリースの流れ
 
 - main にマージするたびに、release-please がリリース用 PR（`chore: release vX.Y.Z`）を作成・更新します（`.github/workflows/release-please.yml`）。
 - リリース用 PR をマージすると、package.json・package-lock.json・CHANGELOG.md が更新され、タグ `vX.Y.Z` と GitHub Release が作られます。
-- 版は 0.x から始め、`bump-minor-pre-major` で 0.x のあいだは `feat:` でもマイナーまでしか上げません。最初の版は `.release-please-manifest.json` の 0.0.0 から数え、最初に `feat:` をマージすると v0.1.0 になります。
+- 版は 0.x から始め、`bump-minor-pre-major` で 0.x のあいだは破壊的変更でも 1.0.0 にはしません。前回のリリースがないあいだは `release-please-config.json` の `initial-version`（0.1.0）を使うので、最初のリリースは v0.1.0 になります（`initial-version` がないと v1.0.0 になります。`scripts/release-config.test.mjs` で確かめています）。
 - CHANGELOG には「新機能」「バグ修正」「依存関係の更新」などだけを載せます（`release-please-config.json`）。CHANGELOG.md は release-please が作るので、Prettier の対象から外しています。
 - 公開前の開発中は、リリース用 PR を開いたままにしておき、公開する日にマージします。
 
@@ -58,3 +58,13 @@ CircleNote のツールに共通する、依存の更新とリリースの流れ
 - 変わっていれば「OSSライセンスページの追加が必要です」と、公式サイトに追加するページ（`https://digi-garden.com/licenses/<slug>/vX.Y.Z/`）を書きます。リリース用 PR をマージする前に、公式サイトにページを追加します。
 - 最初のリリース（前回のタグがない）では、必ずページの追加を求め、配信物のライブラリをすべて並べます。
 - 判定の基準は `scripts/copy-licenses.mjs` と同じです（devDependencies 以外のすべてと、tailwindcss・lightningcss）。`@digi-garden/circlenote-tools` の版だけの更新は、自前のデータのパッケージなのでページの追加は不要です。
+
+## 5. このリポジトリの App の鍵
+
+App を使う場合（3章）、このリポジトリの Secret `RELEASE_APP_PRIVATE_KEY` に登録した鍵の指紋を書きます。指紋は秘密情報ではありません。App の設定画面の Credentials → Key pairs に出る `SHA256:…` と照らし合わせて、どの鍵がこのリポジトリ用かを見分けるために使います。
+
+| 作った日                 | 指紋 |
+| ------------------------ | ---- |
+| （App を使う場合に記入） |      |
+
+App を使わない場合は、この章は空のままでかまいません。
